@@ -139,6 +139,9 @@ export async function PATCH(
 
         // Normalize availability datetimes (allow clearing with null)
         const data = { ...values };
+        if ("linkTeacherContent" in data && typeof data.linkTeacherContent !== "boolean") {
+          return new NextResponse("Invalid teacher content linking setting", { status: 400 });
+        }
         if ("centerAvailableAt" in data) {
           data.centerAvailableAt = data.centerAvailableAt
             ? new Date(data.centerAvailableAt)

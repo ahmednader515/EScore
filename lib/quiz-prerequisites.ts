@@ -54,7 +54,7 @@ export function buildTeacherProgression(
 type TeacherItem = ProgressionItem & { isGlobalShared?: boolean; unit: AvailabilityFields & { teacherId: string | null; position?: number } };
 
 /** Match content within the same numbered unit; shared exams retain their exact identity. */
-export function getLearningMilestoneKeys(items: TeacherItem[]) {
+export function getLearningMilestoneKeys(items: TeacherItem[], linkTeacherContent = true) {
   const counters = new Map<string, Map<string, number>>();
   const keys = new Map<string, string>();
   for (const item of items) {
@@ -72,14 +72,14 @@ export function getLearningMilestoneKeys(items: TeacherItem[]) {
     const kind = `${item.unit.position ?? 0}:${item.quizId ? "QUIZ" : item.type}`;
     const ordinal = (teacherCounters.get(kind) ?? 0) + 1;
     teacherCounters.set(kind, ordinal);
-    const key = `${kind}:${ordinal}`;
+    const key = linkTeacherContent ? `${kind}:${ordinal}` : `ITEM:${item.id}`;
     keys.set(item.id, key);
   }
   return keys;
 }
 
-export function getUnifiedCompletedIds(items: TeacherItem[], passedQuizIds: Set<string>, course: AvailabilityFields, studyType?: string | null) {
-  const keys = getLearningMilestoneKeys(items);
+export function getUnifiedCompletedIds(items: TeacherItem[], passedQuizIds: Set<string>, course: AvailabilityFields & { linkTeacherContent?: boolean }, studyType?: string | null) {
+  const keys = getLearningMilestoneKeys(items, course.linkTeacherContent);
   const completedKeys = new Set<string>();
   for (const item of items) {
     const key = keys.get(item.id);
@@ -93,7 +93,7 @@ export function getUnifiedCompletedIds(items: TeacherItem[], passedQuizIds: Set<
 /** Share progression credit within this course while retaining teacher-specific records. */
 export async function getCourseProgressionState(userId: string, courseId: string) {
   const database = db as PrismaClient;
-  const empty = { errorsByTeacher: new Map<string, Map<string, string | null>>(), completedIds: new Set<string>(), items: [] as TeacherItem[] };
+  const empty = { errorsByTeacher: new Map<string, Map<string, string | null>>(), completedIds: new Set<string>(), items: [] as TeacherItem[], linkTeacherContent: true };
   const [course, user] = await Promise.all([
     database.course.findUnique({ where: { id: courseId } }),
     database.user.findUnique({ where: { id: userId }, select: { role: true, studyType: true } }),
@@ -134,7 +134,7 @@ export async function getCourseProgressionState(userId: string, courseId: string
   const errorsByTeacher = new Map(teacherIds.map((teacherId) => [teacherId,
     buildTeacherProgression(items.filter((item) => item.unit.teacherId === teacherId), passedIds, course, user?.studyType, unifiedCompletedIds),
   ]));
-  return { errorsByTeacher, completedIds: unifiedCompletedIds, items };
+  return { errorsByTeacher, completedIds: unifiedCompletedIds, items, linkTeacherContent: course.linkTeacherContent };
 }
 
 export async function getTeacherProgressionState(userId: string, courseId: string, teacherId: string | null) {

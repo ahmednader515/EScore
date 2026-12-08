@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Search, Plus, Edit, Eye, Trash2 } from "lucide-react";
+import { Search, Plus, Edit, Eye, Trash2, Users } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { QuizStudentAttemptsManager } from "@/components/quiz-student-attempts-manager";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -41,6 +43,7 @@ const QuizzesPage = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [isDeleting, setIsDeleting] = useState<string | null>(null);
+    const [studentsQuiz, setStudentsQuiz] = useState<Quiz | null>(null);
 
     useEffect(() => {
         fetchQuizzes();
@@ -171,6 +174,10 @@ const QuizzesPage = () => {
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center space-x-2">
+                                            <Button size="sm" variant="outline" onClick={() => setStudentsQuiz(quiz)}>
+                                                <Users className="h-4 w-4" />
+                                                الطلاب والمحاولات
+                                            </Button>
                                             <Button 
                                                 size="sm" 
                                                 variant="outline"
@@ -205,7 +212,7 @@ const QuizzesPage = () => {
                                                             toast.success(quiz.isPublished ? "تم إلغاء النشر" : "تم النشر بنجاح");
                                                             fetchQuizzes();
                                                         }
-                                                    } catch (error) {
+                                                    } catch {
                                                         toast.error("حدث خطأ");
                                                     }
                                                 }}
@@ -230,8 +237,17 @@ const QuizzesPage = () => {
                     </Table>
                 </CardContent>
             </Card>
+            <Dialog open={!!studentsQuiz} onOpenChange={(open) => { if (!open) setStudentsQuiz(null); }}>
+                <DialogContent className="sm:max-w-5xl max-h-[85vh] overflow-y-auto" dir="rtl">
+                    <DialogHeader className="sm:text-right">
+                        <DialogTitle className="pe-6">طلاب الاختبار: {studentsQuiz?.title}</DialogTitle>
+                        <DialogDescription>الطلاب الذين لديهم صلاحية الوصول. يمكنك منح محاولة إضافية بعد استنفاد المحاولات دون حذف النتائج السابقة.</DialogDescription>
+                    </DialogHeader>
+                    {studentsQuiz && <QuizStudentAttemptsManager key={studentsQuiz.id} quizId={studentsQuiz.id} />}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };
 
-export default QuizzesPage; 
+export default QuizzesPage;

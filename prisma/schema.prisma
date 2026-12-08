@@ -76,6 +76,7 @@ model Course {
   grade String? // الصف الدراسي: الأول الثانوي، الثاني الثانوي، الثالث الثانوي، الكل (لجميع الصفوف)
   divisions String[] // legacy — kept to preserve existing DB data
   courseType CourseType @default(FLAT)
+  linkTeacherContent Boolean @default(true)
   /// متى يظهر الكورس لطلاب السنتر (null = متاح فوراً)
   centerAvailableAt DateTime?
   /// متى يظهر الكورس لطلاب الأون لاين (null = متاح فوراً)

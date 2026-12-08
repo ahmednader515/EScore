@@ -13,7 +13,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ quizId
     if (!isStaff(user?.role)) return new NextResponse("Forbidden", { status: 403 });
     const { quizId } = await params;
     const body = await req.json();
-    if (typeof body.isGlobalShared !== "boolean") return new NextResponse("Invalid shared assessment flag", { status: 400 });
+    if (body?.beforeQuizId !== undefined && body.beforeQuizId !== null && typeof body.beforeQuizId !== "string") {
+      return new NextResponse("Invalid quiz order", { status: 400 });
+    }
+    if (typeof body?.isGlobalShared !== "boolean") return new NextResponse("Invalid shared assessment flag", { status: 400 });
     if (body.isGlobalShared && (!Number.isSafeInteger(body.sharedUnitPosition) || body.sharedUnitPosition < 1 ||
         !Number.isSafeInteger(body.sharedAfterPosition) || body.sharedAfterPosition < 0)) {
       return new NextResponse("حدد ترتيب الوحدة وموضع الاختبار بشكل صحيح", { status: 400 });
@@ -34,6 +37,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ quizId
         const existing = await tx.contentItem.count({ where: { quizId } });
         if (existing) return new NextResponse("هذا الاختبار مرتبط بمحتوى بالفعل؛ استخدم اختبارًا مشتركًا غير مرتبط", { status: 400 });
       }
+      if (body.isGlobalShared && body.beforeQuizId !== undefined) {
+        const otherQuizzes = await tx.quiz.findMany({
+          where: { courseId: quiz.courseId, unitId: null, id: { not: quizId } },
+          orderBy: [{ position: "asc" }, { id: "asc" }],
+          select: { id: true, isGlobalShared: true, sharedUnitPosition: true, sharedAfterPosition: true },
+        });
+        const beforeIndex = body.beforeQuizId === null ? -1 : otherQuizzes.findIndex((other) => other.id === body.beforeQuizId && other.isGlobalShared && other.sharedUnitPosition === body.sharedUnitPosition && other.sharedAfterPosition === body.sharedAfterPosition);
+        if (body.beforeQuizId !== null && beforeIndex < 0) return new NextResponse("موضع الاختبار المجاور تغير. يرجى تحديث القائمة", { status: 409 });
+        const orderedIds = otherQuizzes.map((other) => other.id);
+        orderedIds.splice(beforeIndex < 0 ? orderedIds.length : beforeIndex, 0, quizId);
+        for (const [index, id] of orderedIds.entries()) {
+          await tx.quiz.update({ where: { id }, data: { position: index + 1 } });
+        }
+      }
       return tx.quiz.update({
         where: { id: quizId },
         data: {
@@ -42,9 +59,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ quizId
           sharedAfterPosition: body.isGlobalShared ? body.sharedAfterPosition : null,
         },
       });
-    });
+    }, { isolationLevel: "Serializable" });
     return result instanceof NextResponse ? result : NextResponse.json(result);
   } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") {
+      return new NextResponse("تم تغيير الترتيب بالتزامن. يرجى تحديث القائمة والمحاولة مرة أخرى", { status: 409 });
+    }
     console.error("[SHARED_ASSESSMENT_PLACEMENT]", error);
     return new NextResponse("Internal Error", { status: 500 });
   }

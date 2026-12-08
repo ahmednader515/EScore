@@ -14,6 +14,7 @@ import { Actions } from "./_components/actions";
 import { HierarchicalCourseBuilder } from "@/app/dashboard/_components/hierarchical-course-builder";
 import { SharedQuizzesForm } from "@/app/dashboard/_components/shared-quizzes-form";
 import { CourseTypeForm } from "@/app/dashboard/_components/course-type-form";
+import { TeacherContentLinkForm } from "@/app/dashboard/_components/teacher-content-link-form";
 import { CourseAvailabilityForm } from "@/components/course-availability-form";
 
 const isStaff = (role?: string | null) => role === "ADMIN" || role === "TEACHER";
@@ -205,6 +206,12 @@ export default async function CourseIdPage({
                             courseId={course.id}
                             hasContent={hasContent}
                         />
+                        {isHierarchical && (
+                            <TeacherContentLinkForm
+                                courseId={course.id}
+                                initialValue={course.linkTeacherContent}
+                            />
+                        )}
                         <CourseAvailabilityForm
                             courseId={course.id}
                             initialData={{

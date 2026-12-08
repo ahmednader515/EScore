@@ -1,0 +1,1 @@
+ALTER TABLE "Course" ADD COLUMN "linkTeacherContent" BOOLEAN NOT NULL DEFAULT true;

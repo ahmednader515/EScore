@@ -115,7 +115,7 @@ export async function getHierarchicalProgress(
   courseId: string
 ): Promise<{ progress: number; total: number; completed: number }> {
   const state = await getCourseProgressionState(userId, courseId);
-  const keys = getLearningMilestoneKeys(state.items);
+  const keys = getLearningMilestoneKeys(state.items, state.linkTeacherContent);
   const totalKeys = new Set(keys.values());
   const completedKeys = new Set(state.items.filter((item) => state.completedIds.has(item.id)).map((item) => keys.get(item.id)!));
   // Preserve old standalone quizzes, counting a quiz only after it is passed.

@@ -12,6 +12,11 @@ async function run(overrides = {}) {
     quiz: { id: "global", courseId: "course", unitId: null, course: { courseType: "HIERARCHICAL" } },
     teachers: Array.from({ length: 3 }, () => ({ units: [{ contentItems: [{ position: 1 }, { position: 2 }] }] })),
     existingPlacements: 0,
+    otherQuizzes: [
+      { id: "earlier", isGlobalShared: true, sharedUnitPosition: 1, sharedAfterPosition: 2 },
+      { id: "later", isGlobalShared: true, sharedUnitPosition: 1, sharedAfterPosition: 2 },
+      { id: "other-unit", isGlobalShared: true, sharedUnitPosition: 2, sharedAfterPosition: 2 },
+    ],
     body: { isGlobalShared: true, sharedUnitPosition: 1, sharedAfterPosition: 2 },
     ...overrides,
   };
@@ -19,6 +24,7 @@ async function run(overrides = {}) {
   const tx = {
     quiz: {
       findUnique: async () => state.quiz,
+      findMany: async () => state.otherQuizzes,
       update: async (query) => { writes.push(query); return query.data; },
     },
     courseTeacher: { findMany: async (query) => { assert.equal(query.where.courseId, "course"); return state.teachers; } },
@@ -63,5 +69,16 @@ async function run(overrides = {}) {
   }
   const disabled = await run({ body: { isGlobalShared: false } });
   assert.deepEqual(disabled.writes[0].data, { isGlobalShared: false, sharedUnitPosition: null, sharedAfterPosition: null });
+  const before = await run({ body: { isGlobalShared: true, sharedUnitPosition: 1, sharedAfterPosition: 2, beforeQuizId: "later" } });
+  assert.equal(before.response.status, 200);
+  assert.deepEqual(before.writes.slice(0, -1).map((write) => [write.where.id, write.data.position]), [["earlier", 1], ["global", 2], ["later", 3], ["other-unit", 4]]);
+  const after = await run({ body: { isGlobalShared: true, sharedUnitPosition: 1, sharedAfterPosition: 2, beforeQuizId: null } });
+  assert.equal(after.response.status, 200);
+  assert.equal(after.writes.at(-2).where.id, "global");
+  for (const beforeQuizId of ["missing", "other-unit", 42]) {
+    const invalid = await run({ body: { isGlobalShared: true, sharedUnitPosition: 1, sharedAfterPosition: 2, beforeQuizId } });
+    assert.equal(invalid.response.status, typeof beforeQuizId === "string" ? 409 : 400);
+    assert.equal(invalid.writes.length, 0);
+  }
   console.log("Shared placement checks passed: staff permissions, all-teacher node validation, invalid input, central update, and disabling embedding.");
 })().catch((error) => { console.error(error); process.exitCode = 1; });

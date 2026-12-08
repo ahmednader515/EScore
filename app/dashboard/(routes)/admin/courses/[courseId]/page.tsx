@@ -12,11 +12,10 @@ import { CourseContentForm } from "./_components/course-content-form";
 import { Banner } from "@/components/banner";
 import { Actions } from "@/app/dashboard/(routes)/teacher/courses/[courseId]/_components/actions";
 import { CourseTypeForm } from "@/app/dashboard/_components/course-type-form";
+import { TeacherContentLinkForm } from "@/app/dashboard/_components/teacher-content-link-form";
 import { HierarchicalCourseBuilder } from "@/app/dashboard/_components/hierarchical-course-builder";
 import { SharedQuizzesForm } from "@/app/dashboard/_components/shared-quizzes-form";
 import { CourseAvailabilityForm } from "@/components/course-availability-form";
-
-const isStaff = (role?: string | null) => role === "ADMIN" || role === "TEACHER";
 
 export default async function CourseIdPage({
     params,
@@ -203,6 +202,12 @@ export default async function CourseIdPage({
                             courseId={course.id}
                             hasContent={hasContent}
                         />
+                        {isHierarchical && (
+                            <TeacherContentLinkForm
+                                courseId={course.id}
+                                initialValue={course.linkTeacherContent}
+                            />
+                        )}
                         <CourseAvailabilityForm
                             courseId={course.id}
                             initialData={{

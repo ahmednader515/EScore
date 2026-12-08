@@ -135,6 +135,22 @@ const quiz = lesson("exam", false, { type: "ASSIGNMENT", quizId: "quiz", quiz: {
   assert.equal(unified.state.scores.some((result) => result.quizId === "b-quiz1"), false);
   assert.equal(unified.calls[0].where.unit.courseId, "course");
   const noPass = setup({ items: unifiedItems });
+  const independent = setup({ items: unifiedItems, scores: [{ quizId: "a-quiz1", percentage: 50 }] });
+  independent.course.linkTeacherContent = false;
+  const independentState = await independent.getCourseProgressionState("student", "course");
+  assert.equal(independentState.linkTeacherContent, false);
+  assert.equal(independentState.errorsByTeacher.get("a").get("a-second"), null);
+  assert.ok(independentState.errorsByTeacher.get("a").get("a-exam2"), "Another teacher's completed video cannot unlock this path");
+  for (const teacherId of ["b", "c"]) {
+    assert.ok(independentState.errorsByTeacher.get(teacherId).get(`${teacherId}-second`));
+    assert.equal(independentState.completedIds.has(`${teacherId}-first`), false);
+    assert.equal(independentState.completedIds.has(`${teacherId}-exam1`), false);
+  }
+  assert.equal(new Set(independent.getLearningMilestoneKeys(independentState.items, false).values()).size, 15, "Independent paths count every lesson and teacher quiz separately");
+  independent.state.target = unifiedItems.find((item) => item.id === "b-second");
+  assert.ok(await independent.getContentPrerequisiteError("student", "course", "b-second"));
+  independent.course.linkTeacherContent = true;
+  assert.equal(await independent.getContentPrerequisiteError("student", "course", "b-second"), null, "Re-enabling linking restores shared credit from original records");
   assert.ok((await noPass.getTeacherProgressionErrors("student", "course", "c")).get("c-second"));
   // A PDF inserted in one path does not change which videos or quizzes correspond.
   const withPdf = [lesson("a-pdf", false, { type: "PDF", unit: { teacherId: "a" } }), ...unifiedItems];
@@ -173,6 +189,12 @@ const quiz = lesson("exam", false, { type: "ASSIGNMENT", quizId: "quiz", quiz: {
     assert.ok(path.completedIds.has(`shared:global:unit-${teacherId}-1`));
   }
   const globalState = await global.getCourseProgressionState("student", "course");
+  global.course.linkTeacherContent = false;
+  const independentGlobal = await global.getCourseProgressionState("student", "course");
+  assert.ok(independentGlobal.errorsByTeacher.get("a").get("a-3"), "Passing the shared exam does not bypass this teacher's unfinished lesson");
+  assert.ok(independentGlobal.completedIds.has("shared:global:unit-c-1"), "The same shared exam still retains its passing score");
+  assert.equal(new Set(global.getLearningMilestoneKeys(independentGlobal.items, false).values()).size, 10, "Shared exams count once even with independent teacher paths");
+  global.course.linkTeacherContent = true;
   const keys = global.getLearningMilestoneKeys(globalState.items);
   assert.equal(new Set(keys.values()).size, 4, "Three teacher paths count as three lessons and one exam");
   const blockedExam = setup({ items: globalItems.map((item) => ({ ...item, contentProgress: [] })), sharedQuizzes: [globalQuiz], scores: [{ quizId: "global", percentage: 100 }] });

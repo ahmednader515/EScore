@@ -462,7 +462,7 @@ export default function UnitContentPage() {
                   <span>{item.title}</span>
                   {item.isGlobalShared && <p className="mt-1 text-xs text-primary">اختبار موحد لجميع المدرسين — الأسئلة والدرجات والمحاولات مشتركة</p>}
                   {item.isStandaloneShared && <p className="mt-1 text-xs text-muted-foreground">اختبار مشترك متاح — غير مرتبط بفتح الدروس</p>}
-                  {item.unifiedCompleted && <p className="mt-1 text-xs text-green-600">{item.isStandaloneShared ? "تم اجتياز الاختبار المشترك" : item.isGlobalShared ? "تم اجتياز الاختبار الموحد — تم فتح المحتوى التالي في جميع المسارات" : "تم اجتياز الاختبار المقابل في أحد مسارات المدرسين"}</p>}
+                  {item.unifiedCompleted && <p className="mt-1 text-xs text-green-600">{item.isStandaloneShared ? "تم اجتياز الاختبار المشترك" : item.isGlobalShared ? "تم اجتياز الاختبار الموحد" : "تم استيفاء هذا الاختبار"}</p>}
                   {!!item.quiz?.quizResults?.length && <p className="mt-1 text-xs text-muted-foreground">{item.quiz.quizResults[0].percentage >= 50 ? "تم الاجتياز" : "لم يتم الاجتياز — المطلوب 50% أو أكثر"}</p>}
                 </div>
                 {item.locked ? (
