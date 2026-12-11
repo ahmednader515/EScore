@@ -6,6 +6,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CheckCircle2, Pencil, PlusCircle, Trash2, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SharedQuizPlacementEditor } from "./shared-quiz-placement-editor";
@@ -36,6 +37,7 @@ export const SharedQuizzesForm = ({
   const [quizzes, setQuizzes] = useState(initialQuizzes);
   const [isUpdating, setIsUpdating] = useState(false);
   const [editingQuizId, setEditingQuizId] = useState<string | null>(null);
+  const editingQuiz = quizzes.find((quiz) => quiz.id === editingQuizId);
   const router = useRouter();
   const pathname = usePathname();
   const isAdmin = pathname?.includes("/dashboard/admin");
@@ -93,7 +95,7 @@ export const SharedQuizzesForm = ({
         <div>
           <span>الاختبارات المشتركة</span>
           <p className="text-xs text-muted-foreground font-normal mt-1">
-            اسحب الاختبار إلى موضعه بين الدروس والاختبارات داخل الوحدة. يظهر بنفس الأسئلة والنتائج في مسار كل مدرس.
+            لكل اختبار، اختر الوحدة ثم اضغط على المكان الذي تريد ظهوره فيه بين الدروس. يطبق المكان على جميع المدرسين.
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={onCreate}>
@@ -128,6 +130,7 @@ export const SharedQuizzesForm = ({
               </span>
               {quiz.isGlobalShared && (
                 <span className="block mt-1 text-xs text-primary">
+                  {teachers.flatMap((teacher) => teacher.units).find((unit) => unit.position === quiz.sharedUnitPosition)?.title ?? `الوحدة ${quiz.sharedUnitPosition}`} · {" "}
                   {quiz.sharedAfterPosition === 0
                     ? "بداية الوحدة"
                     : <>بعد المحتوى: <bdi>{teachers[0]?.units
@@ -137,8 +140,8 @@ export const SharedQuizzesForm = ({
                 </span>
               )}
             </span>
-            <Button size="sm" variant="outline" aria-expanded={editingQuizId === quiz.id} onClick={() => setEditingQuizId(editingQuizId === quiz.id ? null : quiz.id)}>
-              {editingQuizId === quiz.id ? "إغلاق قائمة المحتوى" : "ترتيب موضع الاختبار"}
+            <Button size="sm" variant="outline" onClick={() => setEditingQuizId(quiz.id)}>
+              {quiz.isGlobalShared ? "تغيير المكان" : "تحديد مكان الاختبار"}
             </Button>
             <div className="flex flex-wrap items-center gap-2">
               {quiz.isFree && (
@@ -181,9 +184,6 @@ export const SharedQuizzesForm = ({
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
-            {editingQuizId === quiz.id && <div className="w-full basis-full pt-2">
-              <SharedQuizPlacementEditor quiz={quiz} quizzes={quizzes} teachers={teachers} onSaved={() => { setEditingQuizId(null); router.refresh(); }} />
-            </div>}
           </div>
         ))}
 
@@ -193,6 +193,16 @@ export const SharedQuizzesForm = ({
           </p>
         )}
       </div>
+      <Dialog open={!!editingQuiz} onOpenChange={(open) => { if (!open) setEditingQuizId(null); }}>
+        <DialogContent className="flex h-[85dvh] flex-col overflow-hidden sm:max-w-3xl" dir="rtl">
+          <DialogHeader className="shrink-0 pe-6 text-start sm:text-start">
+            <DialogTitle>مكان الاختبار</DialogTitle>
+            <DialogDescription className="break-words">{editingQuiz?.title}</DialogDescription>
+          </DialogHeader>
+          {editingQuiz && <SharedQuizPlacementEditor key={editingQuiz.id} quiz={editingQuiz} quizzes={quizzes} teachers={teachers}
+            onCancel={() => setEditingQuizId(null)} onSaved={() => { setEditingQuizId(null); router.refresh(); }} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
